@@ -1,0 +1,72 @@
+// This is your Prisma schema file,                                                                                                                                                     
+// learn more about it in the docs: https://pris.ly/d/prisma-schema                                                                                                                     
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Modèle User - Représente un utilisateur de l'application                                                                                                                             
+model User {
+  id        Int        @id @default(autoincrement())
+  email     String     @unique
+  password  String
+  name      String
+  role      String     @default("USER")
+  playlists Playlist[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+// Modèle Artist - Représente un artiste musicale                                                                                                                                       
+model Artist {
+  id        Int      @id @default(autoincrement())
+  name      String
+  bio       String?
+  photoUrl  String?
+  albums    Album[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Modèle Album - Représente un album d'un artiste                                                                                                                                      
+model Album {
+  id          Int             @id @default(autoincrement())
+  title       String
+  description String?
+  releaseDate DateTime
+  coverUrl    String?
+  artistId    Int
+  artist      Artist          @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  playlists   PlaylistAlbum[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+// Modèle Playlist - Représente une playlist créée par un utilisateur                                                                                                                   
+model Playlist {
+  id          Int             @id @default(autoincrement())
+  name        String
+  description String?
+  userId      Int
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  albums      PlaylistAlbum[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+// Modèle PlaylistAlbum - Relation N:N entre Playlist et Album                                                                                                                          
+model PlaylistAlbum {
+  id         Int      @id @default(autoincrement())
+  playlistId Int
+  albumId    Int
+  playlist   Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  album      Album    @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([playlistId, albumId])
+}

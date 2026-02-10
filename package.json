@@ -1,0 +1,23 @@
+{
+  "name": "eval-api-rest-express",
+  "version": "1.0.0",
+  "description": "API REST pour la gestion d'une plateforme musicale",
+  "main": "src/app.js",
+  "scripts": {
+    "dev": "node src/app.js",
+    "start": "node src/app.js"
+  },
+  "keywords": [],
+  "author": "Ghassen",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@prisma/client": "^6.19.2",
+    "bcrypt": "^6.0.0",
+    "dotenv": "^17.2.4",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.0.2",
+    "prisma": "^6.19.2"
+  }
+}
