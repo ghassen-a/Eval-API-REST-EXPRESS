@@ -4,6 +4,9 @@
 import express from 'express';
 import dotenv from 'dotenv';
 import authRoutes from './routes/authRoutes.js';
+import artistRoutes from './routes/artistRoutes.js';
+import albumRoutes from './routes/albumRoutes.js';
+import playlistRoutes from './routes/playlistRoutes.js';
 
 // charge les variables d'environnement                                                                                                                                                 
 dotenv.config();
@@ -17,6 +20,9 @@ app.use(express.urlencoded({ extended: true }));
 
 // routes                                                                                                                                                                               
 app.use('/auth', authRoutes);
+app.use('/artists', artistRoutes);
+app.use('/albums', albumRoutes);
+app.use('/playlists', playlistRoutes);
 
 // eoute de test                                                                                                                                                                        
 app.get('/', (req, res) => {
