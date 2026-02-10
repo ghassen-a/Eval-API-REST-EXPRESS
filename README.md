@@ -247,16 +247,477 @@ L'authentification permet aux utilisateurs de s'inscrire et se connecter à l'AP
 - Si le token est valide, la requête est autorisée
 - Le middleware adminMiddleware vérifie en plus que l'utilisateur a le rôle ADMIN
 
-**Tests avec Postman :**
+### Étape 10 : Implémentation des Artistes (CRUD)
 
-Dans Postman :
-1. `POST` http://localhost:3000/auth/register
-   - Body (JSON) : `{"email":"test@example.com","password":"password123","name":"Test User"}`
-   - Réponse : utilisateur créé
+Gestion complète des artistes avec validation et protection par rôle ADMIN.
 
-2. `POST` http://localhost:3000/auth/login
-   - Body (JSON) : `{"email":"test@example.com","password":"password123"}`
-   - Réponse : token JWT valide
+**Fichiers créés :**
+- `src/repositories/artistRepository.js` - Opérations CRUD pour les artistes
+- `src/services/artistService.js` - Logique métier des artistes
+- `src/controllers/artistController.js` - Gestion des requêtes HTTP
+- `src/routes/artistRoutes.js` - Routes CRUD protégées
+
+**Endpoints :**
+- `GET /artists` - Récupère tous les artistes (public)
+- `GET /artists/:id` - Récupère un artiste avec ses albums (public)
+- `POST /artists` - Crée un artiste (authentifié + admin)
+- `PUT /artists/:id` - Modifie un artiste (authentifié + admin)
+- `DELETE /artists/:id` - Supprime un artiste (authentifié + admin)
+
+### Étape 11 : Implémentation des Albums (CRUD)
+
+Gestion des albums liés aux artistes avec validation des références.
+
+**Fichiers créés :**
+- `src/repositories/albumRepository.js` - Opérations CRUD pour les albums
+- `src/services/albumService.js` - Logique métier des albums
+- `src/controllers/albumController.js` - Gestion des requêtes HTTP
+- `src/routes/albumRoutes.js` - Routes CRUD protégées
+
+**Endpoints :**
+- `GET /albums` - Récupère tous les albums avec infos artiste (public)
+- `GET /albums/:id` - Récupère un album avec ses détails (public)
+- `POST /albums` - Crée un album (authentifié)
+- `PUT /albums/:id` - Modifie un album (authentifié)
+- `DELETE /albums/:id` - Supprime un album (authentifié + admin)
+
+### Étape 12 : Implémentation des Playlists (CRUD avec relation N:N)
+
+Gestion avancée des playlists avec relation many-to-many aux albums.
+
+**Fichiers créés :**
+- `src/repositories/playlistRepository.js` - Opérations CRUD et gestion N:N
+- `src/services/playlistService.js` - Logique métier et validations
+- `src/controllers/playlistController.js` - Gestion des requêtes HTTP
+- `src/routes/playlistRoutes.js` - Routes CRUD protégées
+
+**Fonctionnalités :**
+- Chaque utilisateur ne peut gérer que ses propres playlists
+- Empêche l'ajout du même album deux fois à la même playlist
+- Suppression en cascade des albums quand une playlist est supprimée
+
+**Endpoints :**
+- `GET /playlists/me` - Récupère toutes les playlists de l'utilisateur (authentifié)
+- `GET /playlists/:id` - Récupère une playlist avec ses albums (authentifié)
+- `POST /playlists` - Crée une nouvelle playlist (authentifié)
+- `PUT /playlists/:id` - Modifie une playlist (authentifié, propriétaire)
+- `DELETE /playlists/:id` - Supprime une playlist (authentifié, propriétaire)
+- `POST /playlists/:id/albums` - Ajoute un album à une playlist (authentifié, propriétaire)
+- `DELETE /playlists/:id/albums/:albumId` - Retire un album d'une playlist (authentifié, propriétaire)
+
+## Tests avec Postman
+
+### Installation rapide
+
+1. **Cloner ou ouvrir le projet :**
+```bash
+cd /Users/GASS/Documents/Projets/Evaluation\ Final\ -\ API\ REST\ -\ Express/Eval-API\ REST-EXPRESS
+```
+
+2. **Installer les dépendances :**
+```bash
+npm install
+```
+
+3. **Configurer les variables d'environnement :**
+Copier `.env.example` vers `.env` et modifier les valeurs si nécessaire :
+```bash
+cp .env.example .env
+```
+
+4. **Démarrer l'API :**
+```bash
+npm run dev
+```
+
+L'API démarre sur `http://localhost:3000`
+
+### Procédure de test complète
+
+#### 1. Authentification
+
+**1.1 - Inscription d'un nouvel utilisateur**
+
+```
+POST http://localhost:3000/auth/register
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "password123",
+  "name": "John Doe"
+}
+```
+
+**Réponse (201) :**
+```json
+{
+  "message": "Utilisateur créé avec succès",
+  "user": {
+    "id": 1,
+    "email": "user@example.com",
+    "name": "John Doe",
+    "role": "USER"
+  }
+}
+```
+
+**1.2 - Connexion**
+
+```
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "password123"
+}
+```
+
+**Réponse (200) :**
+```json
+{
+  "message": "Connexion réussie",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "user": {
+    "id": 1,
+    "email": "user@example.com",
+    "name": "John Doe",
+    "role": "USER"
+  }
+}
+```
+
+⚠️ **Important** : Copier le `token` et l'ajouter dans les en-têtes de toutes les requêtes authentifiées sous la forme :
+```
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+```
+
+#### 2. Gestion des Artistes
+
+**2.1 - Récupérer tous les artistes**
+
+```
+GET http://localhost:3000/artists
+```
+
+**Réponse (200) :**
+```json
+[
+  {
+    "id": 1,
+    "name": "Justice",
+    "bio": "Groupe français de musique électronique",
+    "photoUrl": null,
+    "albums": [
+      {
+        "id": 1,
+        "title": "†",
+        "releaseDate": "2007-06-19T00:00:00Z"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Uffie",
+    "bio": "Chanteuse américaine de synthpop",
+    "photoUrl": null,
+    "albums": []
+  }
+]
+```
+
+**2.2 - Récupérer un artiste spécifique**
+
+```
+GET http://localhost:3000/artists/1
+```
+
+**2.3 - Créer un artiste (admin uniquement)**
+
+```
+POST http://localhost:3000/artists
+Content-Type: application/json
+Authorization: Bearer [TOKEN]
+
+{
+  "name": "Daft Punk",
+  "bio": "Duo français de musique électronique",
+  "photoUrl": "https://example.com/daftpunk.jpg"
+}
+```
+
+**Réponse (201) :**
+```json
+{
+  "message": "Artiste créé avec succès",
+  "artist": {
+    "id": 6,
+    "name": "Daft Punk",
+    "bio": "Duo français de musique électronique",
+    "photoUrl": "https://example.com/daftpunk.jpg"
+  }
+}
+```
+
+**2.4 - Modifier un artiste (admin uniquement)**
+
+```
+PUT http://localhost:3000/artists/1
+Content-Type: application/json
+Authorization: Bearer [TOKEN]
+
+{
+  "name": "Justice",
+  "bio": "Groupe français fondé en 2003",
+  "photoUrl": "https://example.com/justice.jpg"
+}
+```
+
+**2.5 - Supprimer un artiste (admin uniquement)**
+
+```
+DELETE http://localhost:3000/artists/1
+Authorization: Bearer [TOKEN]
+```
+
+#### 3. Gestion des Albums
+
+**3.1 - Récupérer tous les albums**
+
+```
+GET http://localhost:3000/albums
+```
+
+**Réponse (200) :**
+```json
+[
+  {
+    "id": 1,
+    "title": "†",
+    "description": "Debut album de Justice",
+    "releaseDate": "2007-06-19T00:00:00Z",
+    "coverUrl": null,
+    "artistId": 1,
+    "artist": {
+      "id": 1,
+      "name": "Justice"
+    }
+  }
+]
+```
+
+**3.2 - Récupérer un album spécifique**
+
+```
+GET http://localhost:3000/albums/1
+```
+
+**3.3 - Créer un album (authentifié)**
+
+```
+POST http://localhost:3000/albums
+Content-Type: application/json
+Authorization: Bearer [TOKEN]
+
+{
+  "title": "Cross",
+  "description": "Deuxième album de Justice",
+  "releaseDate": "2011-06-20T00:00:00Z",
+  "coverUrl": "https://example.com/cross.jpg",
+  "artistId": 1
+}
+```
+
+**Réponse (201) :**
+```json
+{
+  "message": "Album créé avec succès",
+  "album": {
+    "id": 10,
+    "title": "Cross",
+    "description": "Deuxième album de Justice",
+    "releaseDate": "2011-06-20T00:00:00Z",
+    "coverUrl": "https://example.com/cross.jpg",
+    "artistId": 1
+  }
+}
+```
+
+**3.4 - Modifier un album (authentifié)**
+
+```
+PUT http://localhost:3000/albums/1
+Content-Type: application/json
+Authorization: Bearer [TOKEN]
+
+{
+  "title": "† (Remaster)",
+  "description": "Version remastérisée"
+}
+```
+
+**3.5 - Supprimer un album (admin uniquement)**
+
+```
+DELETE http://localhost:3000/albums/1
+Authorization: Bearer [TOKEN]
+```
+
+#### 4. Gestion des Playlists
+
+**4.1 - Récupérer mes playlists (authentifié)**
+
+```
+GET http://localhost:3000/playlists/me
+Authorization: Bearer [TOKEN]
+```
+
+**Réponse (200) :**
+```json
+[
+  {
+    "id": 1,
+    "name": "Ma playlist électronique",
+    "description": "Mes meilleurs morceaux électro",
+    "userId": 1,
+    "albums": [
+      {
+        "id": 1,
+        "title": "†",
+        "releaseDate": "2007-06-19T00:00:00Z",
+        "artist": {
+          "id": 1,
+          "name": "Justice"
+        }
+      }
+    ]
+  }
+]
+```
+
+**4.2 - Créer une playlist (authentifié)**
+
+```
+POST http://localhost:3000/playlists
+Content-Type: application/json
+Authorization: Bearer [TOKEN]
+
+{
+  "name": "EDM Favorites",
+  "description": "Mes musiques électroniques préférées"
+}
+```
+
+**Réponse (201) :**
+```json
+{
+  "message": "Playlist créée avec succès",
+  "playlist": {
+    "id": 2,
+    "name": "EDM Favorites",
+    "description": "Mes musiques électroniques préférées",
+    "userId": 1
+  }
+}
+```
+
+**4.3 - Récupérer une playlist spécifique (authentifié)**
+
+```
+GET http://localhost:3000/playlists/1
+Authorization: Bearer [TOKEN]
+```
+
+**4.4 - Modifier une playlist (propriétaire)**
+
+```
+PUT http://localhost:3000/playlists/1
+Content-Type: application/json
+Authorization: Bearer [TOKEN]
+
+{
+  "name": "EDM Favorites 2024",
+  "description": "Mes musiques électroniques préférées - Mise à jour"
+}
+```
+
+**4.5 - Ajouter un album à une playlist (propriétaire)**
+
+```
+POST http://localhost:3000/playlists/1/albums
+Content-Type: application/json
+Authorization: Bearer [TOKEN]
+
+{
+  "albumId": 2
+}
+```
+
+**Réponse (200) :**
+```json
+{
+  "message": "Album ajouté à la playlist",
+  "playlist": {
+    "id": 1,
+    "name": "EDM Favorites",
+    "albums": [
+      {
+        "id": 1,
+        "title": "†"
+      },
+      {
+        "id": 2,
+        "title": "Sirens EP"
+      }
+    ]
+  }
+}
+```
+
+**4.6 - Retirer un album d'une playlist (propriétaire)**
+
+```
+DELETE http://localhost:3000/playlists/1/albums/2
+Authorization: Bearer [TOKEN]
+```
+
+**4.7 - Supprimer une playlist (propriétaire)**
+
+```
+DELETE http://localhost:3000/playlists/1
+Authorization: Bearer [TOKEN]
+```
+
+### Gestion des Erreurs
+
+**Erreur d'authentification (401) :**
+```json
+{
+  "message": "Token invalide ou expiré"
+}
+```
+
+**Erreur de permissions (403) :**
+```json
+{
+  "message": "Accès refusé - Rôle ADMIN requis"
+}
+```
+
+**Erreur de validation (400) :**
+```json
+{
+  "message": "Email, mot de passe et nom sont requis"
+}
+```
+
+**Ressource non trouvée (404) :**
+```json
+{
+  "message": "Playlist non trouvée"
+}
+```
 
 ## Structure du projet
 
@@ -266,21 +727,40 @@ Le projet est organisé selon l'architecture demandée :
 Eval-API REST-EXPRESS/
 ├── src/
 │   ├── prisma/
-│   │   ├── schema.prisma        - Schéma des modèles et relations
-│   │   └── migrations/          - Fichiers de migration
+│   │   ├── schema.prisma                - Schéma des modèles et relations
+│   │   └── migrations/                  - Fichiers de migration
 │   ├── config/
-│   │   └── prisma.js            - Configuration unique de Prisma Client
-│   ├── routes/                  - Définition des routes API
-│   ├── controllers/             - Logique des requêtes HTTP
-│   ├── services/                - Logique métier
-│   ├── repositories/            - Accès à la base de données via Prisma
-│   ├── middlewares/             - Middlewares (JWT, authentification, Multer)
-│   ├── uploads/                 - Fichiers uploadés (images)
-│   └── app.js                   - Point d'entrée de l'application
-├── prisma.config.ts            - Configuration Prisma
-├── package.json                - Dépendances du projet
-├── .env                        - Variables d'environnement (connexion BDD)
-└── README.md                   - Documentation
+│   │   └── prisma.js                    - Configuration unique de Prisma Client
+│   ├── routes/
+│   │   ├── authRoutes.js                - Routes d'authentification
+│   │   ├── artistRoutes.js              - Routes des artistes
+│   │   ├── albumRoutes.js               - Routes des albums
+│   │   └── playlistRoutes.js            - Routes des playlists
+│   ├── controllers/
+│   │   ├── authController.js            - Logique requêtes authentification
+│   │   ├── artistController.js          - Logique requêtes artistes
+│   │   ├── albumController.js           - Logique requêtes albums
+│   │   └── playlistController.js        - Logique requêtes playlists
+│   ├── services/
+│   │   ├── authService.js               - Logique métier authentification
+│   │   ├── artistService.js             - Logique métier artistes
+│   │   ├── albumService.js              - Logique métier albums
+│   │   └── playlistService.js           - Logique métier playlists
+│   ├── repositories/
+│   │   ├── userRepository.js            - Accès BDD utilisateurs
+│   │   ├── artistRepository.js          - Accès BDD artistes
+│   │   ├── albumRepository.js           - Accès BDD albums
+│   │   └── playlistRepository.js        - Accès BDD playlists
+│   ├── middlewares/
+│   │   ├── authMiddleware.js            - Vérification JWT
+│   │   └── adminMiddleware.js           - Vérification rôle ADMIN
+│   ├── uploads/                         - Fichiers uploadés (préparation)
+│   └── app.js                           - Point d'entrée Express
+├── prisma.config.ts                     - Configuration Prisma
+├── package.json                         - Dépendances du projet
+├── .env                                 - Variables d'environnement
+├── .env.example                         - Template des variables
+└── README.md                            - Documentation
 ```
 
 **Architecture utilisée :**
@@ -290,23 +770,3 @@ Eval-API REST-EXPRESS/
 - **Repositories** : Accèdent à la base de données via Prisma (seuls fichiers qui touchent Prisma)
 - **Middlewares** : Gèrent l'authentification JWT, les uploads de fichiers, etc.
 
-## Prochaines étapes
-
-1. Configurer la base de données PostgreSQL dans le fichier `.env`
-2. Initialiser Prisma et créer le schéma des modèles
-3. Implémenter l'authentification (register, login avec JWT)
-4. Créer les routes CRUD pour les artistes
-5. Créer les routes CRUD pour les albums
-6. Implémenter la gestion des playlists
-7. Ajouter les middlewares de sécurité et validation
-8. Tester l'API
-
-## Fichiers principaux créés
-
-- `package.json` - Dépendances du projet
-- `src/prisma/schema.prisma` - Schéma de la base de données avec modèles et relations
-- `src/prisma/migrations/` - Fichiers de migration de la base de données
-- `src/config/prisma.js` - Configuration unique de Prisma Client
-- `src/app.js` - Point d'entrée de l'application Express
-- `.env` - Variables d'environnement (connexion PostgreSQL)
-- `prisma.config.ts` - Configuration Prisma
